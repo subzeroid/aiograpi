@@ -5,10 +5,12 @@
 The current recorded upstream synchronization baseline is:
 
 ```text
-instagrapi 3.2.23
+instagrapi 3.2.24
 ```
 
 In aiograpi 2.1.0, the optional [uTLS transport](usage-guide/utls.md) ports the strict native TLS/HTTP2 engine, verified source installer and HTTP/2 peer validation from instagrapi 3.1.0 through an asynchronous HTTPX boundary. Curl remains the default. The documentation Git identity correction was already ported, including aiograpi's tag-push fallback.
+
+Development main records the review of instagrapi 3.2.24. The upstream [email signup fix](https://github.com/subzeroid/instagrapi/pull/2992) removes an extra JSON decode step. Aiograpi already returns the decoded eligibility response, so this synchronization requires no new package release.
 
 Aiograpi 2.1.23 records synchronization through instagrapi 3.2.23 and includes the sanitized USDID registration diagnostic.
 

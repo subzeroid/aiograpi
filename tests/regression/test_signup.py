@@ -243,7 +243,7 @@ class SignupHelperRegressionTestCase(unittest.IsolatedAsyncioTestCase):
         client.get_signup_config = AsyncMock(return_value={"status": "ok"})
         client.check_email = AsyncMock(return_value={"valid": True, "available": True})
         client.send_verify_email = AsyncMock(return_value={"email_sent": True})
-        client.check_age_eligibility = AsyncMock(return_value={"eligible_to_register": True})
+        client.private_request = AsyncMock(return_value={"status": "ok", "eligible_to_register": True})
         client.check_confirmation_code = AsyncMock(return_value={"signup_code": "signup-code"})
         client.accounts_create = AsyncMock(
             return_value={
@@ -272,7 +272,12 @@ class SignupHelperRegressionTestCase(unittest.IsolatedAsyncioTestCase):
         self.assertIsInstance(user, UserShort)
         self.assertEqual(user.pk, "123")
         self.assertEqual(user.username, "example")
-        client.check_age_eligibility.assert_awaited_once_with(1995, 6, 9)
+        client.private_request.assert_awaited_once_with(
+            "consent/check_age_eligibility/",
+            data={"_csrftoken": client.token, "day": 9, "year": 1995, "month": 6},
+            login=True,
+            with_signature=False,
+        )
         client.accounts_create.assert_awaited_once()
 
     async def test_caa_reg_async_action_allows_prelogin_bloks_request(self):
