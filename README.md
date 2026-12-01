@@ -272,8 +272,9 @@ for media in posts:
 #### Search a location by name
 
 ```python
-places = await cl.location_search("Times Square")
-print(places[0].name, places[0].pk)
+places = await cl.fbsearch_places("Central Park")
+if places:
+    print(places[0].name, places[0].pk)
 ```
 
 #### Followers via the new private GraphQL surface
