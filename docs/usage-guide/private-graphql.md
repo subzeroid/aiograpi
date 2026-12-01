@@ -135,6 +135,20 @@ With an authenticated session loaded, fetch account suggestions as `UserShort` o
 accounts = await cl.web_search_users("python")
 ```
 
+### When legacy web search returns HTTP 404
+
+`web_search_topsearch()` uses the legacy `i.instagram.com/api/v1/web/search/topsearch/` route. That route can return HTTP 404. `web_search_topsearch_hashtags()` calls the same helper. See [instagrapi #2994](https://github.com/subzeroid/instagrapi/issues/2994) for the observed responses.
+
+Use `fbsearch_topsearch_flat()` to retrieve accounts and hashtags together. It returns a flat list of raw entries.
+
+```python
+entries = await cl.fbsearch_topsearch_flat("python")
+accounts = [entry["user"] for entry in entries if "user" in entry]
+hashtags = [entry["hashtag"] for entry in entries if "hashtag" in entry]
+```
+
+Use `web_search_users()` for typed web accounts, `search_hashtags()` for typed hashtags, and `fbsearch_places()` for mobile place search. See the [Location guide](location.md) for place lookup details.
+
 ## Calling unwrapped doc_ids directly
 
 Prefer `user_short_gql()` or `user_info_v2_gql()` for typed profile results. Both use the current web profile query and its required Relay variables; `user_info_by_username_v2_gql()` resolves a username before using the same query.
