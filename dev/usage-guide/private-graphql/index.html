@@ -1292,6 +1292,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#when-legacy-web-search-returns-http-404" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When legacy web search returns HTTP 404
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1560,6 +1571,17 @@
     <span class="md-ellipsis">
       
         Web account search
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#when-legacy-web-search-returns-http-404" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When legacy web search returns HTTP 404
       
     </span>
   </a>
@@ -1888,6 +1910,14 @@ query) and as <strong>named convenience wrappers</strong> (<code>user_info_v2_gq
 <p>With an authenticated session loaded, fetch account suggestions as <code>UserShort</code> objects. A blank query raises <code>ValueError</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="n">accounts</span> <span class="o">=</span> <span class="k">await</span> <span class="n">cl</span><span class="o">.</span><span class="n">web_search_users</span><span class="p">(</span><span class="s2">"python"</span><span class="p">)</span>
 </code></pre></div>
+<h3 id="when-legacy-web-search-returns-http-404">When legacy web search returns HTTP 404</h3>
+<p><code>web_search_topsearch()</code> uses the legacy <code>i.instagram.com/api/v1/web/search/topsearch/</code> route. That route can return HTTP 404. <code>web_search_topsearch_hashtags()</code> calls the same helper. See <a href="https://github.com/subzeroid/instagrapi/issues/2994">instagrapi #2994</a> for the observed responses.</p>
+<p>Use <code>fbsearch_topsearch_flat()</code> to retrieve accounts and hashtags together. It returns a flat list of raw entries.</p>
+<div class="highlight"><pre><span></span><code><span class="n">entries</span> <span class="o">=</span> <span class="k">await</span> <span class="n">cl</span><span class="o">.</span><span class="n">fbsearch_topsearch_flat</span><span class="p">(</span><span class="s2">"python"</span><span class="p">)</span>
+<span class="n">accounts</span> <span class="o">=</span> <span class="p">[</span><span class="n">entry</span><span class="p">[</span><span class="s2">"user"</span><span class="p">]</span> <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">entries</span> <span class="k">if</span> <span class="s2">"user"</span> <span class="ow">in</span> <span class="n">entry</span><span class="p">]</span>
+<span class="n">hashtags</span> <span class="o">=</span> <span class="p">[</span><span class="n">entry</span><span class="p">[</span><span class="s2">"hashtag"</span><span class="p">]</span> <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">entries</span> <span class="k">if</span> <span class="s2">"hashtag"</span> <span class="ow">in</span> <span class="n">entry</span><span class="p">]</span>
+</code></pre></div>
+<p>Use <code>web_search_users()</code> for typed web accounts, <code>search_hashtags()</code> for typed hashtags, and <code>fbsearch_places()</code> for mobile place search. See the <a href="../location/">Location guide</a> for place lookup details.</p>
 <h2 id="calling-unwrapped-doc_ids-directly">Calling unwrapped doc_ids directly</h2>
 <p>Prefer <code>user_short_gql()</code> or <code>user_info_v2_gql()</code> for typed profile results. Both use the current web profile query and its required Relay variables; <code>user_info_by_username_v2_gql()</code> resolves a username before using the same query.</p>
 <p>When calling a captured <code>doc_id</code> directly, supply all variables required by that query:</p>
