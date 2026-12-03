@@ -7,7 +7,8 @@ anonymous web requests, and we don't want a flaky CI gate.
 
 Required env: TEST_ACCOUNTS_URL pointing at an accounts endpoint
 that returns at least one usable account (with TOTP seed if 2FA is
-enabled). Skips cleanly if unset.
+enabled). Set TEST_ACCOUNTS_KEY for a provider that requires x-bapi-key.
+Keyed smoke runs request one test account. Skips cleanly if the URL is unset.
 
 Reports only operation labels, attempt indices, collection counts, exception
 classes, numeric HTTP status codes, follower field type labels, and fixed error categories. Dependency output is suppressed;
@@ -95,6 +96,28 @@ async def _fetch_accounts(url, count=10):
     )
     with urllib.request.urlopen(req, context=ssl._create_unverified_context()) as r:
         return json.loads(r.read())
+
+
+async def _fetch_smoke_accounts(url, count=10):
+    key = os.environ.get("TEST_ACCOUNTS_KEY")
+    if not key:
+        return await _fetch_accounts(url, count=count)
+
+    parts = urlsplit(url)
+    query = dict(parse_qsl(parts.query, keep_blank_values=True))
+    if parts.scheme != "https" or parts.username is not None or parts.password is not None:
+        raise ValueError("Keyed test account requests require HTTPS without user information")
+    query["count"] = "1"
+    async with httpx.AsyncClient(follow_redirects=False) as client:
+        response = await client.get(
+            urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), "")),
+            headers={"User-Agent": "Mozilla/5.0 aiograpi-smoke", "x-bapi-key": key},
+        )
+        response.raise_for_status()
+        accounts = response.json()
+    if not isinstance(accounts, list) or len(accounts) != 1 or not isinstance(accounts[0], dict):
+        raise ValueError("Expected one test account from the provider")
+    return accounts
 
 
 async def _login_first_usable(accs, report=print):
@@ -243,7 +266,7 @@ async def main():
 
 async def _run_smoke(report):
     try:
-        accs = await _fetch_accounts(os.environ["TEST_ACCOUNTS_URL"])
+        accs = await _fetch_smoke_accounts(os.environ["TEST_ACCOUNTS_URL"])
         report(f"pool: {len(accs)} accs")
     except Exception as exc:
         report(f"REQ account_allocation FAIL: {_error_summary(exc)}")

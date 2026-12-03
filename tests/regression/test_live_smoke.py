@@ -463,12 +463,64 @@ class LiveSmokeRegressionTestCase(unittest.IsolatedAsyncioTestCase):
             captured["url"] = req.full_url
             return FakeResponse()
 
-        with patch.object(smoke.urllib.request, "urlopen", side_effect=fake_urlopen):
+        with (
+            patch.dict(os.environ, {"TEST_ACCOUNTS_KEY": ""}),
+            patch.object(smoke.urllib.request, "urlopen", side_effect=fake_urlopen),
+        ):
             await smoke._fetch_accounts("https://example.test/accounts?count=1&token=abc")
 
         query = parse_qs(urlsplit(captured["url"]).query)
         self.assertEqual(query["count"], ["10"])
         self.assertEqual(query["token"], ["abc"])
+
+    async def test_keyed_provider_request(self):
+        smoke = _load_live_smoke_module()
+        requests = []
+        client_factory = httpx.AsyncClient
+
+        def respond(request):
+            requests.append(request)
+            return httpx.Response(200, json=[{"fixture": True}])
+
+        def client(**kwargs):
+            return client_factory(transport=httpx.MockTransport(respond), **kwargs)
+
+        with (
+            patch.dict(os.environ, {"TEST_ACCOUNTS_KEY": "fixture-key"}),
+            patch.object(smoke.httpx, "AsyncClient", client),
+        ):
+            result = await smoke._fetch_smoke_accounts("https://example.test/accounts?count=20&region=eu")
+            with self.assertRaises(ValueError):
+                await smoke._fetch_smoke_accounts("http://example.test/accounts")
+
+        self.assertEqual(result, [{"fixture": True}])
+        (request,) = requests
+        self.assertEqual(request.headers["x-bapi-key"], "fixture-key")
+        self.assertEqual(str(request.url), "https://example.test/accounts?count=1&region=eu")
+
+    async def test_keyed_provider_rejects_redirects_and_unexpected_account_counts(self):
+        smoke = _load_live_smoke_module()
+        client_factory = httpx.AsyncClient
+        for response, error in (
+            (httpx.Response(302, headers={"Location": "https://other.test/accounts"}), httpx.HTTPStatusError),
+            (httpx.Response(200, json=[{}, {}]), ValueError),
+            (httpx.Response(200, json=[]), ValueError),
+        ):
+            requests = []
+
+            def respond(request):
+                requests.append(request)
+                return response
+
+            with (
+                patch.dict(os.environ, {"TEST_ACCOUNTS_KEY": "fixture-key"}),
+                patch.object(
+                    smoke.httpx, "AsyncClient", return_value=client_factory(transport=httpx.MockTransport(respond))
+                ),
+                self.assertRaises(error),
+            ):
+                await smoke._fetch_smoke_accounts("https://example.test/accounts")
+            self.assertEqual(len(requests), 1)
 
     def test_direct_script_execution_imports_checkout_package(self):
         repo_root = Path(__file__).resolve().parents[2]
@@ -507,7 +559,7 @@ print(sys.modules["aiograpi"].__file__)
 
         with patch.dict(os.environ, {"TEST_ACCOUNTS_URL": "https://example.test/accounts"}):
             with patch.object(smoke, "Client", side_effect=lambda *args, **kwargs: _FakeLiveClient()):
-                with patch.object(smoke, "_fetch_accounts", AsyncMock(return_value=[{"username": "example"}])):
+                with patch.object(smoke, "_fetch_smoke_accounts", AsyncMock(return_value=[{"username": "example"}])):
                     with patch.object(smoke, "_login_first_usable", AsyncMock(return_value=fake_logged_client)):
                         status = await smoke.main()
 
@@ -548,7 +600,7 @@ print(sys.modules["aiograpi"].__file__)
 
         with patch.dict(os.environ, {"TEST_ACCOUNTS_URL": "https://example.test/accounts"}):
             with patch.object(smoke, "Client", side_effect=lambda *args, **kwargs: _FakeLiveClient()):
-                with patch.object(smoke, "_fetch_accounts", AsyncMock(return_value=[{"username": "example"}])):
+                with patch.object(smoke, "_fetch_smoke_accounts", AsyncMock(return_value=[{"username": "example"}])):
                     with patch.object(smoke, "_login_first_usable", AsyncMock(return_value=fake_logged_client)):
                         with patch("sys.stdout", new=io.StringIO()) as output:
                             status = await smoke.main()
