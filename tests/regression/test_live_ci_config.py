@@ -16,13 +16,13 @@ POOLED_TARGETS = [
 ]
 
 
-def run_preflight(tmp_path, target, accounts_url):
+def run_preflight(tmp_path, target, accounts_url, key=""):
     steps = LIVE_JOB["steps"]
     preflight = next((step for step in steps if step.get("name") == "Validate live test configuration"), None)
     assert preflight is not None, "Live CI must reject missing account configuration before tests can skip"
     assert steps[0] is preflight, "Validate before checkout, dependencies, or account tests"
     summary = tmp_path / "summary.md"
-    env = dict(os.environ, LIVE_TEST_TARGET=target, GITHUB_STEP_SUMMARY=str(summary))
+    env = dict(os.environ, TEST_ACCOUNTS_KEY=key, LIVE_TEST_TARGET=target, GITHUB_STEP_SUMMARY=str(summary))
     env.pop("TEST_ACCOUNTS_URL", None)
     if accounts_url is not None:
         env["TEST_ACCOUNTS_URL"] = accounts_url
@@ -50,11 +50,19 @@ def test_missing_account_configuration_fails_before_live_tests(tmp_path, target,
 
 def test_configured_preflight_does_not_expose_account_url_or_claim_live_success(tmp_path):
     accounts_url = "synthetic-private-account-endpoint"
-    result, summary = run_preflight(tmp_path, "all", accounts_url)
+    result, summary = run_preflight(tmp_path, "all", accounts_url, key="synthetic-key")
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert accounts_url not in result.stdout + result.stderr + summary
+    assert "synthetic-key" not in result.stdout + result.stderr + summary
     assert "PASS" not in result.stdout + result.stderr + summary
+
+
+@pytest.mark.parametrize("target", ["", "smoke", "all"])
+def test_missing_smoke_key_fails_before_provider_request(tmp_path, target):
+    result, summary = run_preflight(tmp_path, target, "synthetic-provider")
+    assert result.returncode == 1
+    assert "TEST_ACCOUNTS_KEY is missing" in summary
 
 
 def test_signup_only_does_not_require_an_account_pool(tmp_path):
@@ -66,6 +74,16 @@ def test_signup_only_does_not_require_an_account_pool(tmp_path):
 def test_preflight_receives_account_secret_and_selected_target():
     assert LIVE_JOB["env"]["TEST_ACCOUNTS_URL"] == "${{ secrets.TEST_ACCOUNTS_URL }}"
     step = LIVE_JOB["steps"][0]
+    keyed_steps = [
+        step["name"]
+        for step in LIVE_JOB["steps"]
+        if step.get("env", {}).get("TEST_ACCOUNTS_KEY") == "${{ secrets.TEST_ACCOUNTS_KEY }}"
+    ]
+    assert keyed_steps == [
+        "Validate live test configuration",
+        "Run end-to-end smoke",
+        "Run collection pagination live test",
+    ]
     assert step["env"]["LIVE_TEST_TARGET"] == "${{ github.event.inputs.test_target }}"
 
 

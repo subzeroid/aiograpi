@@ -2,7 +2,7 @@ import os
 import unittest
 
 from aiograpi.types import Media
-from tests.live.smoke import _fetch_accounts, _login_first_usable
+from tests.live.smoke import _fetch_smoke_accounts, _login_first_usable
 
 
 class ClientCollectionLiveTestCase(unittest.IsolatedAsyncioTestCase):
@@ -10,7 +10,7 @@ class ClientCollectionLiveTestCase(unittest.IsolatedAsyncioTestCase):
         test_accounts_url = os.getenv("TEST_ACCOUNTS_URL")
         if not test_accounts_url:
             self.skipTest("TEST_ACCOUNTS_URL is required for collection live tests")
-        accounts = await _fetch_accounts(test_accounts_url, count=20)
+        accounts = await _fetch_smoke_accounts(test_accounts_url, count=20)
         self.cl = await _login_first_usable(accounts)
         if self.cl is None:
             self.skipTest("Could not login with any test account")

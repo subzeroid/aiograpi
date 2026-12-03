@@ -153,7 +153,7 @@ logging.basicConfig(level=logging.DEBUG)
 install_cli_fakes(sys.argv[1])
 runpy.run_path("tests/live/smoke.py", run_name="__main__")
 """
-    env = dict(os.environ, TEST_ACCOUNTS_URL="https://example.test/" + SENSITIVE_VALUES["url"])
+    env = dict(os.environ, TEST_ACCOUNTS_KEY="", TEST_ACCOUNTS_URL="https://example.test/" + SENSITIVE_VALUES["url"])
     result = subprocess.run(
         [sys.executable, "-c", script, mode],
         cwd=REPO_ROOT,
@@ -206,7 +206,7 @@ def test_smoke_restores_logging_after_success_or_unexpected_failure(mode, capsys
     try:
         with (
             patch.dict(os.environ, {"TEST_ACCOUNTS_URL": SENSITIVE_VALUES["url"]}),
-            patch.object(smoke, "_fetch_accounts", side_effect=fake_fetch),
+            patch.object(smoke, "_fetch_smoke_accounts", side_effect=fake_fetch),
             patch.object(smoke, "Client", side_effect=lambda *args, **kwargs: SensitiveClient()),
             patch.object(smoke, "_login_first_usable", side_effect=SensitiveHttpError())
             if mode == "unexpected_error"
@@ -318,7 +318,7 @@ from tests.regression.test_live_smoke_output import install_cli_fakes
 install_cli_fakes("followers_" + sys.argv[1])
 runpy.run_path("tests/live/smoke.py", run_name="__main__")
 """
-    env = dict(os.environ, TEST_ACCOUNTS_URL="https://example.test/" + SENSITIVE_VALUES["url"])
+    env = dict(os.environ, TEST_ACCOUNTS_KEY="", TEST_ACCOUNTS_URL="https://example.test/" + SENSITIVE_VALUES["url"])
     result = subprocess.run(
         [sys.executable, "-c", script, failure], cwd=REPO_ROOT, env=env, capture_output=True, text=True, timeout=10
     )
@@ -350,7 +350,7 @@ from tests.regression.test_live_smoke_output import install_cli_fakes
 install_cli_fakes("followers_latest_reel_media")
 runpy.run_path("tests/live/smoke.py", run_name="__main__")
 """
-    env = dict(os.environ, TEST_ACCOUNTS_URL="https://example.test/" + SENSITIVE_VALUES["url"])
+    env = dict(os.environ, TEST_ACCOUNTS_KEY="", TEST_ACCOUNTS_URL="https://example.test/" + SENSITIVE_VALUES["url"])
     result = subprocess.run(
         [sys.executable, "-c", script], cwd=REPO_ROOT, env=env, capture_output=True, text=True, timeout=10
     )
