@@ -285,7 +285,7 @@ async def _run_smoke(report):
         report(f"opt anonymous_public_gql: {_error_summary(e)}")
 
     try:
-        import curl_adapter  # noqa: F401
+        from aiograpi.public_curl import PublicCurlAdapter  # noqa: F401
 
         c = Client(public_transport="curl", public_request_retries_count=2)
         u = await c.user_info_by_username_gql("instagram")

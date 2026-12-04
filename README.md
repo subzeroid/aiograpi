@@ -144,7 +144,7 @@ pip install aiograpi
 
 Private mobile requests use HTTP/2 through `curl_cffi`, included in the standard installation. `Client()` needs no transport argument, and `login()` uses CAA directly. The previous login remains available as `login_legacy()`. See the [login migration guide](docs/usage-guide/login-migration.md).
 
-Optional public web TLS impersonation is available as an extra:
+Install the curl extra to use the SDK’s Requests adapter backed by `curl_cffi`.
 
 ```bash
 pip install "aiograpi[curl]"

@@ -109,16 +109,13 @@ def test_cli_fetches_launcher_keys_through_private_transport_with_sanitized_obse
     publickey = base64.b64encode(RSA.generate(2048).public_key().export_key(format="DER")).decode()
     keys = "https://i.instagram.com/api/v1/launcher/sync/"
 
-    class OfflineAdapter(requests.adapters.HTTPAdapter):
-        def __init__(self, *, impersonate_browser_type):
-            super().__init__()
-
-        def send(self, request, **kwargs):
-            public_calls.append(request)
-            raise AssertionError("Password-key acquisition must not use the public transport")
-
-    monkeypatch.setitem(sys.modules, "curl_adapter", SimpleNamespace(CurlCffiAdapter=OfflineAdapter))
     client = clients(private_transport="requests", public_transport="curl")
+
+    def unexpected_public(*args, **kwargs):
+        public_calls.append(args)
+        raise AssertionError("Password-key acquisition must not use the public transport")
+
+    monkeypatch.setattr(client.public._client.get_adapter("https://"), "send", unexpected_public)
 
     async def send(request):
         private_calls.append((request.method, request.url.path, request.extensions["timeout"]))
