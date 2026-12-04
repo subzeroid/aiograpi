@@ -10,15 +10,9 @@ The default public web transport is `public_transport="requests"`: a requests-co
 
 The public transport option is exposed as `PublicTransport = Literal["requests", "curl"]`.
 
-For public web endpoints that are sensitive to browser TLS fingerprints, you can install the optional curl transport:
+Install `aiograpi[curl]` to use the SDK’s Requests adapter backed by `curl_cffi`. The extra includes Brotli response decoding.
 
-```bash
-pip install "aiograpi[curl]"
-```
-
-The curl extra requires `curl-adapter>=1.2.3` for compatibility with urllib3 2.8. If an existing environment has an older adapter, upgrade it with `pip install --upgrade "curl-adapter>=1.2.3"`.
-
-Then opt in explicitly:
+Select the transport when constructing the client.
 
 ```python
 from aiograpi import Client

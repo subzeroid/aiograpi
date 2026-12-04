@@ -74,9 +74,7 @@ Issues = "https://github.com/subzeroid/aiograpi/issues"
 Changelog = "https://github.com/subzeroid/aiograpi/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
-curl = [
-    "curl-adapter>=1.2.3",
-]
+curl = ["requests>=2.34.2,<3", "brotli"]
 video = [
     # MoviePy 2.2.1 still declares pillow<12, while aiograpi requires Pillow 13.0.0
     # for security fixes. Install MoviePy itself with --no-deps after this extra.

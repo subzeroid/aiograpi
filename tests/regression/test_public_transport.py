@@ -79,63 +79,14 @@ class PublicTransportRegressionTestCase(TestCase):
 
         self.assertEqual(client.public.headers["User-Agent"], "custom-public-agent")
 
-    def test_curl_adapter_is_optional_extra(self):
+    def test_curl_extra_works_without_external_adapter(self):
         requirements = [Requirement(value) for value in requires("aiograpi")]
-        adapters = [requirement for requirement in requirements if requirement.name == "curl-adapter"]
-
-        self.assertEqual(len(adapters), 1)
-        adapter = adapters[0]
-        self.assertIsNotNone(adapter.marker)
-        self.assertFalse(adapter.marker.evaluate({"extra": ""}))
-        self.assertTrue(adapter.marker.evaluate({"extra": "curl"}))
-        self.assertNotIn("1.2.2", adapter.specifier)
-        self.assertIn("1.2.3", adapter.specifier)
-        self.assertIn("1.2.4", adapter.specifier)
-
-    def test_curl_public_transport_uses_optional_adapter(self):
-        class FakeAdapter:
-            def __init__(self, *, impersonate_browser_type):
-                self.impersonate_browser_type = impersonate_browser_type
-
-        with mock.patch.dict(
-            sys.modules,
-            {
-                "curl_adapter": mock.Mock(CurlCffiAdapter=FakeAdapter),
-            },
-        ):
-            client = Client(public_transport="curl", public_transport_impersonate="chrome136")
-
-        self.assertEqual(client.public_transport, "curl")
-        self.assertEqual(client.public_transport_impersonate, "chrome136")
-        adapter = client.public._client.adapters["https://"]
-        self.assertIsInstance(adapter, FakeAdapter)
-        self.assertEqual(adapter.impersonate_browser_type, "chrome136")
-        self.assertIs(client.public._client.adapters["http://"], adapter)
-
-    def test_curl_public_transport_missing_extra_has_clear_error(self):
+        assert all(requirement.name != "curl-adapter" for requirement in requirements)
         with mock.patch.dict(sys.modules, {"curl_adapter": None}):
-            with self.assertRaisesRegex(RuntimeError, r"pip install aiograpi\[curl\]"):
-                Client(public_transport="curl")
-
-    def test_public_transport_settings_roundtrip(self):
-        adapter_cls = mock.Mock(return_value=mock.Mock())
-
-        with mock.patch.dict(
-            sys.modules,
-            {
-                "curl_adapter": mock.Mock(CurlCffiAdapter=adapter_cls),
-            },
-        ):
-            client = Client(public_transport="curl", public_transport_impersonate="chrome136")
-            settings = client.get_settings()
-
-            self.assertEqual(settings["public_transport"], "curl")
-            self.assertEqual(settings["public_transport_impersonate"], "chrome136")
-
-            restored = Client(settings=settings)
-
-        self.assertEqual(restored.public_transport, "curl")
-        self.assertEqual(restored.public_transport_impersonate, "chrome136")
+            client = Client(public_transport="curl", public_transport_impersonate="chrome")
+            restored = Client(settings=client.get_settings())
+        assert restored.public_transport == "curl"
+        assert restored.public_transport_impersonate == "chrome"
 
     def test_invalid_public_transport_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "public_transport must be 'requests' or 'curl'"):

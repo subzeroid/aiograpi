@@ -15,7 +15,7 @@ class ClientPublicCommentLiveTestCase(unittest.IsolatedAsyncioTestCase):
         code = "C_BM2yAN4Rm"
         transports = ["requests"]
         try:
-            import curl_adapter  # noqa: F401
+            from aiograpi.public_curl import PublicCurlAdapter  # noqa: F401
         except ImportError:
             pass
         else:
