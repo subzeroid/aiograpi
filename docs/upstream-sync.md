@@ -5,10 +5,12 @@
 The current recorded upstream synchronization baseline is:
 
 ```text
-instagrapi 3.2.25
+instagrapi 3.2.26
 ```
 
 In aiograpi 2.1.0, the optional [uTLS transport](usage-guide/utls.md) ports the strict native TLS/HTTP2 engine, verified source installer and HTTP/2 peer validation from instagrapi 3.1.0 through an asynchronous HTTPX boundary. Curl remains the default. The documentation Git identity correction was already ported, including aiograpi's tag-push fallback.
+
+Aiograpi 2.1.25 tracks instagrapi 3.2.26 and includes the SDK-owned public curl adapter.
 
 Aiograpi 2.1.24 tracks instagrapi 3.2.25 and recovers matching place identities after a legacy location search returns HTTP 404.
 

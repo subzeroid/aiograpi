@@ -8,6 +8,12 @@ starting with 1.0.0.
 
 ## Unreleased
 
+## 2.1.25 — 2026-12-05
+
+### Changed
+
+- The public curl transport now uses the SDK’s own Requests adapter backed by `curl_cffi`. Existing `pip install "aiograpi[curl]"` installations and `Client(public_transport="curl")` calls continue to work without the external `curl-adapter` package.
+
 ## 2.1.24 — 2026-12-04
 
 ### Fixed
